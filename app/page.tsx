@@ -88,6 +88,7 @@ export default function Home() {
   const [resultMatchId, setResultMatchId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newPronoun, setNewPronoun] = useState<"he" | "she" | "they" | "">("");
   useEffect(() => {
     const list = loadMatches();
     setMatches(list);
@@ -107,10 +108,11 @@ export default function Home() {
   function addMatch() {
     const name = newName.trim().slice(0, 40);
     if (!name) return;
-    const m: Match = { id: crypto.randomUUID(), name, memory: "", checkins: [], relation };
+    const m: Match = { id: crypto.randomUUID(), name, memory: "", checkins: [], relation, ...(newPronoun ? { pronoun: newPronoun } : {}) };
     updateMatches([...matches, m]);
     selectMatch(m.id);
     setNewName("");
+    setNewPronoun("");
     setAdding(false);
   }
   function forgetMatch(id: string) {
@@ -202,13 +204,47 @@ export default function Home() {
     });
   }, [authed]);
 
-  const [tourOpen, setTourOpen] = useState(false);
+  // How Rizz writes for the user (their gender, for grammar only). Asked once after first login.
+  const [gender, setGender] = useState<string | null>(null);
+  const [profileReady, setProfileReady] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   useEffect(() => {
     if (!authed) return;
+    const local = localStorage.getItem("rizz_gender");
+    if (local) setGender(local);
+    fetch("/api/profile")
+      .then((r) => (r.ok ? r.json() : { gender: null }))
+      .catch(() => ({ gender: null }))
+      .then(({ gender: remote }: { gender: string | null }) => {
+        if (remote) {
+          setGender(remote);
+          localStorage.setItem("rizz_gender", remote);
+        } else if (local) {
+          saveGender(local, false);
+        } else {
+          setAboutOpen(true);
+        }
+        setProfileReady(true);
+      });
+  }, [authed]);
+  function saveGender(g: string, close = true) {
+    setGender(g);
+    localStorage.setItem("rizz_gender", g);
+    fetch("/api/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ gender: g }),
+    }).catch(() => {});
+    if (close) setAboutOpen(false);
+  }
+
+  const [tourOpen, setTourOpen] = useState(false);
+  useEffect(() => {
+    if (!authed || !profileReady || aboutOpen) return;
     try {
       if (!localStorage.getItem(TOUR_KEY)) setTourOpen(true);
     } catch {}
-  }, [authed]);
+  }, [authed, profileReady, aboutOpen]);
 
   const [theme, setTheme] = useState("love");
   const [themeOpen, setThemeOpen] = useState(false);
@@ -387,9 +423,10 @@ export default function Home() {
           language,
           goal,
           relation: who,
+          gender: gender ?? "unspecified",
           style: (() => { try { return localStorage.getItem("rizz_style") ?? ""; } catch { return ""; } })(),
           match: selected
-            ? { name: selected.name, memory: selected.memory, scores: selected.checkins.slice(-10).map((c) => c.interest) }
+            ? { name: selected.name, memory: selected.memory, scores: selected.checkins.slice(-10).map((c) => c.interest), ...(selected.pronoun ? { pronoun: selected.pronoun } : {}) }
             : null,
         }),
       });
@@ -572,7 +609,27 @@ export default function Home() {
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addMatch()}
             />
+            <select className="pron" value={newPronoun} onChange={(e) => setNewPronoun(e.target.value as "he" | "she" | "they" | "")} aria-label="How to refer to them">
+              <option value="">He / She?</option>
+              <option value="he">He</option>
+              <option value="she">She</option>
+              <option value="they">They</option>
+            </select>
             <button onClick={addMatch}>Save</button>
+          </div>
+        )}
+        {selected && (
+          <div className="pron-row">
+            <span>{selected.name} is:</span>
+            {(["he", "she", "they"] as const).map((p) => (
+              <button
+                key={p}
+                className={`chip small ${selected.pronoun === p ? "on" : ""}`}
+                onClick={() => updateMatches(matches.map((m) => (m.id === selected.id ? { ...m, pronoun: p } : m)))}
+              >
+                {p === "he" ? "He" : p === "she" ? "She" : "They"}
+              </button>
+            ))}
           </div>
         )}
         <p className="hint">
@@ -693,6 +750,9 @@ export default function Home() {
             <br />
             Logged in as {status.email} ·{" "}
             <button className="link inline" onClick={logout}>Log out</button>
+            <br />
+            Rizz writes as: {gender === "male" ? "👨 Male" : gender === "female" ? "👩 Female" : "🙂 Not specified"} ·{" "}
+            <button className="link inline" onClick={() => setAboutOpen(true)}>Change</button>
           </>
         )}
         {!installed && (bannerOff || platform === "desktop") && (
@@ -703,6 +763,24 @@ export default function Home() {
         )}
       </footer>
       <LegalLinks />
+
+      {aboutOpen && (
+        <div className="sheet-bg">
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>How should Rizz write for you? ✍️</h2>
+            <p className="hint" style={{ marginTop: 4 }}>
+              Replies are written as <b>you</b>, in your voice. In languages like Hindi this changes the words
+              (&quot;main aa <b>raha</b> hu&quot; vs &quot;main aa <b>rahi</b> hu&quot;), so the other person can&apos;t tell it wasn&apos;t you.
+            </p>
+            <div className="about-opts">
+              <button className={`about-opt ${gender === "male" ? "on" : ""}`} onClick={() => saveGender("male")}>👨 Male</button>
+              <button className={`about-opt ${gender === "female" ? "on" : ""}`} onClick={() => saveGender("female")}>👩 Female</button>
+              <button className={`about-opt ${gender === "unspecified" ? "on" : ""}`} onClick={() => saveGender("unspecified")}>🙂 Prefer not to say</button>
+            </div>
+            <p className="hint">Only used for grammar, never shared. Change it anytime at the bottom of the page.</p>
+          </div>
+        </div>
+      )}
 
       {themeOpen && (
         <div className="sheet-bg" onClick={() => setThemeOpen(false)}>

@@ -1,4 +1,4 @@
-import { generateWithClaude, translateWithClaude, type ImageInput, type Language, type MatchContext, type Relation, type ReplyResult, type Tone } from "./claude";
+import { generateWithClaude, translateWithClaude, type ImageInput, type Language, type MatchContext, type Relation, type Gender, type ReplyResult, type Tone } from "./claude";
 import { generateWithGemini, translateWithGemini } from "./gemini";
 
 /**
@@ -14,6 +14,7 @@ export async function generateReplies(input: {
   match?: MatchContext | null;
   style?: string;
   relation?: Relation;
+  gender?: Gender;
 }): Promise<ReplyResult> {
   if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) {
     console.error("No AI key set: add GEMINI_API_KEY in your environment variables.");

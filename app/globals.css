@@ -182,3 +182,11 @@ textarea { min-height: 130px; }
 .left-today { text-align: center; color: var(--muted); font-size: 13px; margin: 8px 0 0; }
 .select { width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 15px; }
 .reply .acts .wa { border-radius: 10px; padding: 8px 12px; background: #25d36622; color: #25d366; font-weight: 600; font-size: 14px; text-decoration: none; }
+
+/* About you + pronouns */
+.about-opts { display: grid; gap: 10px; margin: 16px 0 6px; }
+.about-opt { border: 1px solid var(--border2); background: var(--card2); color: var(--text); border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 600; cursor: pointer; text-align: left; }
+.about-opt.on { border-color: var(--accent); }
+.row select.pron { width: auto; flex: 0 0 auto; background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 0 8px; }
+.pron-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.chip.small { padding: 4px 10px; font-size: 13px; }

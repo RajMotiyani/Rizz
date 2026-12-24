@@ -13,8 +13,9 @@ export default function Privacy() {
       <h2>What we collect</h2>
       <ul>
         <li><b>Account details:</b> your email address and, if you choose to add it, your mobile number.</li>
+        <li><b>How Rizz writes for you:</b> if you choose, your gender (male, female or prefer not to say). It is used only so replies use the right grammar, for example in Hindi.</li>
         <li><b>Usage:</b> when you signed up and last logged in, how many times you logged in, and how many replies you generated.</li>
-        <li><b>People you track:</b> if you use &quot;Track a person&quot;, we save the name or nickname you enter, short notes Rizz writes about how the chat is going, and the interest scores, so you can see them on any device.</li>
+        <li><b>People you track:</b> if you use &quot;Track a person&quot;, we save the name or nickname you enter, who they are to you (for example friend or colleague) and how to refer to them (he, she or they), short notes Rizz writes about how the chat is going, and the interest scores, so you can see them on any device.</li>
         <li><b>On your device:</b> your theme, music, language and vibe choices are kept in your browser.</li>
       </ul>
       <h2>Your chats and screenshots</h2>

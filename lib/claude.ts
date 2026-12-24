@@ -73,7 +73,11 @@ export type MatchContext = {
   name: string;
   memory: string;
   scores: number[]; // earlier interest scores, oldest first
+  pronoun?: "he" | "she" | "they";
 };
+
+export const GENDERS = ["male", "female", "unspecified"] as const;
+export type Gender = (typeof GENDERS)[number];
 
 /** Shared prompt text for the user turn (used by both Gemini and Claude). */
 export function userPrompt(input: {
@@ -84,10 +88,14 @@ export function userPrompt(input: {
   match?: MatchContext | null;
   style?: string;
   relation?: Relation;
+  gender?: Gender;
 }): string {
   const lang = input.language;
   const parts = [
     input.chatText ? `Chat:\n"""\n${input.chatText}\n"""` : "The chat is in the screenshot(s) above.",
+    input.gender === "male" || input.gender === "female"
+      ? `About me (the person who will send these replies): I'm ${input.gender}. Write every reply as me, in my voice, using ${input.gender === "male" ? "masculine" : "feminine"} first-person grammar wherever the language marks it (e.g. Hinglish/Hindi "${input.gender === "male" ? "main aa raha hu, main thak gaya" : "main aa rahi hu, main thak gayi"}").`
+      : "About me (the person who will send these replies): I'd rather not say my gender. Write every reply as me, and where the language marks the speaker's gender, phrase things to avoid it.",
     `I'm talking to: ${RELATION_TEXT[input.relation ?? "crush"]}`,
     `Tone: ${input.tone}`,
     lang === "Auto"
@@ -99,7 +107,7 @@ export function userPrompt(input: {
   if (input.match) {
     const m = input.match;
     parts.push(
-      `This chat is with: ${m.name}\n` +
+      `This chat is with: ${m.name}${m.pronoun ? ` (refer to them as ${m.pronoun === "they" ? "they/them" : m.pronoun === "he" ? "he/him" : "she/her"}, and use the matching grammar when addressing them, e.g. Hindi "${m.pronoun === "he" ? "tum kahan gaye" : m.pronoun === "she" ? "tum kahan gayi" : "aap kahan the"}")` : ""}\n` +
         (m.memory ? `What we know from earlier chats with ${m.name}:\n"""\n${m.memory}\n"""\n` : "This is the first chat we've seen with them.\n") +
         (m.scores.length ? `Earlier interest scores (oldest first): ${m.scores.join(", ")}` : ""),
     );
@@ -118,6 +126,8 @@ Reading the chat:
 Writing replies:
 - Write exactly 4 different replies the user can copy and send as-is.
 - The replies must read like the USER typed them on their phone, never like AI. The match should not be able to tell.
+
+You are writing AS the user, in first person: every reply is a message the user sends from their own phone, never a message from Rizz and never about the user in third person. "About me" tells you the user's gender: use it only to get grammar and self-references right (gendered verbs, adjectives and pronouns), never to change their personality or lean on stereotypes about how men or women text. If the match's pronoun is given, use it; otherwise use their name or "they" and avoid gendered forms for them.
 
 Who the user is talking to ("I'm talking to") changes everything. Fit the replies to that relationship:
 - Crush: flirty but not too forward. Build attraction and curiosity.
@@ -168,7 +178,7 @@ Interest analysis (judge the MATCH's behaviour, not the user's):
   - "slow_down" when the user is over-texting, double-texting or coming on too strong.
   - "move_on" when interest stays low (about 30 or less) across chats or the match has said no. Then make one of the 4 replies a kind, graceful last message. Never suggest guilt-tripping or pressure.
 - "nextMove": one or two plain sentences telling the user exactly what to do next.
-- In "read", "tip", "nextMove", "green" and "red", never guess the match's gender: refer to them by name if known, otherwise as "they" or "them".
+- In "read", "tip", "nextMove", "green" and "red", never guess the match's gender: use the pronoun given for them, otherwise their name or "they"/"them".
 - "memory": short running notes about the match for future chats (max 80 words): their interests, plans discussed, inside jokes, how the vibe is trending. Merge the earlier notes with what's new; drop stale details. No phone numbers, addresses or other personal identifiers.
 
 Return:
@@ -224,6 +234,7 @@ export async function generateWithClaude(input: {
   match?: MatchContext | null;
   style?: string;
   relation?: Relation;
+  gender?: Gender;
 }): Promise<ReplyResult> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   for (const img of input.images) {

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { clientIp } from "@/lib/session";
 import { currentUser, recordReply } from "@/lib/auth";
 import { claim, status } from "@/lib/usage";
-import { LANGUAGES, RELATIONS, RefusedError, TONES } from "@/lib/claude";
+import { GENDERS, LANGUAGES, RELATIONS, RefusedError, TONES } from "@/lib/claude";
 import { generateReplies } from "@/lib/ai";
 import { BusyError, QuotaError } from "@/lib/gemini";
 
@@ -29,11 +29,13 @@ const Body = z.object({
   goal: z.string().max(200).default(""),
   style: z.string().max(300).default(""),
   relation: z.enum(RELATIONS).default("crush"),
+  gender: z.enum(GENDERS).default("unspecified"),
   match: z
     .object({
       name: z.string().trim().min(1).max(40),
       memory: z.string().max(1200).default(""),
       scores: z.array(z.number().min(0).max(100)).max(10).default([]),
+      pronoun: z.enum(["he", "she", "they"]).optional(),
     })
     .nullable()
     .default(null),

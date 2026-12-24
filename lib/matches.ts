@@ -11,6 +11,7 @@ export type Match = {
   memory: string;
   checkins: Checkin[];
   relation?: string; // who they are to the user: crush, friend, colleague…
+  pronoun?: "he" | "she" | "they";
   last?: { verdict: Verdict; nextMove: string; green: string[]; red: string[] };
 };
 

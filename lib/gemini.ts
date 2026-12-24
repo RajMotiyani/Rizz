@@ -1,4 +1,4 @@
-import { SCHEMA, SYSTEM, TRANSLATE_SCHEMA, TRANSLATE_SYSTEM, cleanTranslations, translatePrompt, RefusedError, normalize, userPrompt, type ImageInput, type MatchContext, type Relation, type ReplyResult } from "./claude";
+import { SCHEMA, SYSTEM, TRANSLATE_SCHEMA, TRANSLATE_SYSTEM, cleanTranslations, translatePrompt, RefusedError, normalize, userPrompt, type ImageInput, type MatchContext, type Relation, type Gender, type ReplyResult } from "./claude";
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 
@@ -28,6 +28,7 @@ export async function generateWithGemini(input: {
   match?: MatchContext | null;
   style?: string;
   relation?: Relation;
+  gender?: Gender;
 }): Promise<ReplyResult> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set");
