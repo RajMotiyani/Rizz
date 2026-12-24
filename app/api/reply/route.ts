@@ -29,6 +29,7 @@ const Body = z.object({
   goal: z.string().max(200).default(""),
   style: z.string().max(300).default(""),
   relation: z.enum(RELATIONS).default("crush"),
+  relationDetail: z.string().trim().max(60).default(""),
   gender: z.enum(GENDERS).default("unspecified"),
   match: z
     .object({

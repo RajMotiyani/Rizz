@@ -16,7 +16,12 @@ const RELATIONS = [
   { id: "other", label: "🙂 Someone else" },
 ] as const;
 const ROMANTIC = ["crush", "match", "partner"];
-const NO_FLIRT = ["colleague", "family"]; // hide the Flirty vibe for these
+const NO_FLIRT = ["colleague", "family", "other"]; // hide the Flirty vibe for these
+// Shown when "Someone else" is picked, so Rizz knows exactly who's on the other side.
+const OTHER_KINDS = [
+  "👔 Boss / Manager", "🎓 Teacher / Professor", "🧑‍💼 Client / Customer", "💔 Ex",
+  "🏠 Roommate", "🏘️ Neighbour", "🔑 Landlord", "🛒 Buyer / Seller", "👋 Someone I just met", "🤷 Acquaintance",
+];
 
 const TONES = [
   { id: "flirty", label: "😏 Flirty" },
@@ -108,7 +113,7 @@ export default function Home() {
   function addMatch() {
     const name = newName.trim().slice(0, 40);
     if (!name) return;
-    const m: Match = { id: crypto.randomUUID(), name, memory: "", checkins: [], relation, ...(newPronoun ? { pronoun: newPronoun } : {}) };
+    const m: Match = { id: crypto.randomUUID(), name, memory: "", checkins: [], relation, ...(relation === "other" && otherKind ? { relationDetail: otherKind } : {}), ...(newPronoun ? { pronoun: newPronoun } : {}) };
     updateMatches([...matches, m]);
     selectMatch(m.id);
     setNewName("");
@@ -125,6 +130,12 @@ export default function Home() {
   const [relation, setRelation] = useState<string>("crush");
   const [resultRelation, setResultRelation] = useState<string>("crush");
   const who = selected?.relation ?? relation;
+  const [otherKind, setOtherKind] = useState("");
+  const whoDetail = who === "other" ? (selected ? selected.relationDetail ?? "" : otherKind) : "";
+  function pickOtherKind(k: string) {
+    setOtherKind(k);
+    if (selected) updateMatches(matches.map((m) => (m.id === selected.id ? { ...m, relationDetail: k } : m)));
+  }
   function pickRelation(id: string) {
     setRelation(id);
     if (selected) updateMatches(matches.map((m) => (m.id === selected.id ? { ...m, relation: id } : m)));
@@ -371,13 +382,14 @@ export default function Home() {
         if (p.tone) setTone(p.tone);
         if (p.language) setLanguage(p.language);
         if (p.relation) setRelation(p.relation);
+        if (p.otherKind) setOtherKind(p.otherKind);
       } catch {}
     }
   }, [refresh]);
 
   useEffect(() => {
-    localStorage.setItem("rizz_prefs", JSON.stringify({ tone, language, relation }));
-  }, [tone, language]);
+    localStorage.setItem("rizz_prefs", JSON.stringify({ tone, language, relation, otherKind }));
+  }, [tone, language, relation, otherKind]);
 
   const addFiles = useCallback(async (files: FileList | File[]) => {
     const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
@@ -423,6 +435,7 @@ export default function Home() {
           language,
           goal,
           relation: who,
+          relationDetail: whoDetail.replace(/^\P{L}+/u, "").trim(),
           gender: gender ?? "unspecified",
           style: (() => { try { return localStorage.getItem("rizz_style") ?? ""; } catch { return ""; } })(),
           match: selected
@@ -584,6 +597,26 @@ export default function Home() {
               </button>
             ))}
           </div>
+          {who === "other" && (
+            <div className="other-box">
+              <p className="hint" style={{ marginTop: 0 }}>Who exactly?</p>
+              <div className="chips">
+                {OTHER_KINDS.map((k) => (
+                  <button key={k} className={`chip small ${whoDetail === k ? "on" : ""}`} onClick={() => pickOtherKind(k)}>
+                    {k}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                style={{ marginTop: 8 }}
+                placeholder="Or type it, e.g. gym trainer, cousin's friend"
+                maxLength={40}
+                value={OTHER_KINDS.includes(whoDetail) ? "" : whoDetail}
+                onChange={(e) => pickOtherKind(e.target.value)}
+              />
+            </div>
+          )}
         </div>
         <p className="label" style={{ marginTop: 14 }}>Track this person?</p>
         <div className="chips">

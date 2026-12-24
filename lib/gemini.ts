@@ -28,6 +28,7 @@ export async function generateWithGemini(input: {
   match?: MatchContext | null;
   style?: string;
   relation?: Relation;
+  relationDetail?: string;
   gender?: Gender;
 }): Promise<ReplyResult> {
   const key = process.env.GEMINI_API_KEY;

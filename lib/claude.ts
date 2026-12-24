@@ -88,6 +88,7 @@ export function userPrompt(input: {
   match?: MatchContext | null;
   style?: string;
   relation?: Relation;
+  relationDetail?: string;
   gender?: Gender;
 }): string {
   const lang = input.language;
@@ -96,7 +97,9 @@ export function userPrompt(input: {
     input.gender === "male" || input.gender === "female"
       ? `About me (the person who will send these replies): I'm ${input.gender}. Write every reply as me, in my voice, using ${input.gender === "male" ? "masculine" : "feminine"} first-person grammar wherever the language marks it (e.g. Hinglish/Hindi "${input.gender === "male" ? "main aa raha hu, main thak gaya" : "main aa rahi hu, main thak gayi"}").`
       : "About me (the person who will send these replies): I'd rather not say my gender. Write every reply as me, and where the language marks the speaker's gender, phrase things to avoid it.",
-    `I'm talking to: ${RELATION_TEXT[input.relation ?? "crush"]}`,
+    input.relation === "other" && input.relationDetail
+      ? `I'm talking to: someone who is my ${input.relationDetail} (not romantic)`
+      : `I'm talking to: ${RELATION_TEXT[input.relation ?? "crush"]}`,
     `Tone: ${input.tone}`,
     lang === "Auto"
       ? "Language: match the chat. Write the replies in the same language, mix and script the user and the match are using (for example Hinglish in Roman script if they mix Hindi and English). If it's unclear, use English."
@@ -136,7 +139,7 @@ Who the user is talking to ("I'm talking to") changes everything. Fit the replie
 - Friend: banter, teasing and support. No flirting.
 - Colleague: friendly and work-appropriate. No flirting, nothing that could be awkward at work.
 - Family: warm and respectful. With parents and elders use respectful forms (e.g. "aap", "ji" in Hindi) and skip slang they wouldn't use. No flirting.
-- Someone else: neutral and friendly. No flirting.
+- Someone else: neutral and friendly. No flirting. If they're described more specifically, fit that: a boss or teacher gets polite, respectful and clear replies; a client or customer gets professional and helpful ones; an ex gets calm, kind and boundaried ones (no flirting, no guilt-tripping, no games); a roommate, neighbour or landlord gets friendly and practical ones; a buyer or seller gets clear and polite ones.
 For friend, colleague, family and someone else: never flirt even if the tone is "flirty" (treat it as playful). The analysis then measures how engaged and warm they are, not romantic interest: "ask_out" means suggest meeting up, a call or a plan; "move_on" means let the conversation rest for now. Never describe these chats romantically.
 
 Copy the user's own texting style. Study the user's messages in the chat (and "How I usually text" if given) and mirror:
@@ -234,6 +237,7 @@ export async function generateWithClaude(input: {
   match?: MatchContext | null;
   style?: string;
   relation?: Relation;
+  relationDetail?: string;
   gender?: Gender;
 }): Promise<ReplyResult> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];

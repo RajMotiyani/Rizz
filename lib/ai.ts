@@ -14,6 +14,7 @@ export async function generateReplies(input: {
   match?: MatchContext | null;
   style?: string;
   relation?: Relation;
+  relationDetail?: string;
   gender?: Gender;
 }): Promise<ReplyResult> {
   if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) {

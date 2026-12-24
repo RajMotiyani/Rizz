@@ -13,6 +13,7 @@ const Match = z.object({
   memory: z.string().max(1200),
   relation: z.string().max(20).optional(),
   pronoun: z.enum(["he", "she", "they"]).optional(),
+  relationDetail: z.string().max(60).optional(),
   checkins: z.array(z.object({ at: z.number(), interest: z.number().min(0).max(100), verdict: Verdict })).max(20),
   last: z
     .object({ verdict: Verdict, nextMove: z.string().max(600), green: z.array(z.string().max(200)).max(3), red: z.array(z.string().max(200)).max(3) })

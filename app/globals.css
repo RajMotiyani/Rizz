@@ -190,3 +190,4 @@ textarea { min-height: 130px; }
 .row select.pron { width: auto; flex: 0 0 auto; background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 0 8px; }
 .pron-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .chip.small { padding: 4px 10px; font-size: 13px; }
+.other-box { margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--card2); }
