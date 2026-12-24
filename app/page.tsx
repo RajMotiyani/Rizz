@@ -404,6 +404,42 @@ export default function Home() {
     }
   }, []);
 
+  // "Share to Rizz": pick up screenshots/text that another app shared in (see public/sw.js).
+  // Waits until the user is logged in, so a share made while logged out isn't lost.
+  useEffect(() => {
+    if (!authed || !("caches" in window)) return;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("shared")) return;
+    window.history.replaceState(null, "", "/");
+    (async () => {
+      try {
+        const cache = await caches.open("rizz-share");
+        const keys = await cache.keys();
+        const files: File[] = [];
+        let text = "";
+        for (const k of keys) {
+          const res = await cache.match(k);
+          if (!res) continue;
+          if (new URL(k.url).pathname === "/shared/text") text = await res.text();
+          else {
+            const blob = await res.blob();
+            files.push(new File([blob], "shared.png", { type: blob.type || "image/png" }));
+          }
+          await cache.delete(k);
+        }
+        if (files.length) {
+          setImages([]);
+          await addFiles(files);
+        } else if (text) {
+          setMode("text");
+          setChatText(text);
+        } else if (params.get("shared") === "0") {
+          setError("Couldn't load what you shared. Open Rizz once, then try sharing again.");
+        }
+      } catch {}
+    })();
+  }, [authed, addFiles]);
+
   // Paste a screenshot straight from the clipboard.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {

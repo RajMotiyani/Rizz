@@ -14,7 +14,7 @@ const STEPS: Step[] = [
   {
     target: "input",
     title: "1. Drop the chat",
-    body: "Upload up to 3 screenshots from WhatsApp, Insta, Hinge or Bumble. Or switch to “Paste text” and paste the messages.",
+    body: "Upload up to 3 screenshots from WhatsApp, Insta, Hinge or Bumble. Or switch to “Paste text” and paste the messages. On Android, once Rizz is installed, you can also tap Share on any screenshot and pick Rizz.",
   },
   {
     target: "relation",
