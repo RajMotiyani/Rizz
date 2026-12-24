@@ -17,28 +17,33 @@ const STEPS: Step[] = [
     body: "Upload up to 3 screenshots from WhatsApp, Insta, Hinge or Bumble. Or switch to “Paste text” and paste the messages.",
   },
   {
+    target: "relation",
+    title: "2. Who are you talking to?",
+    body: "Pick crush, new match, partner, friend, colleague or family. Rizz writes very differently for each: flirty for a crush, respectful for parents, work-safe for a colleague.",
+  },
+  {
     target: "match",
-    title: "2. Who's it with?",
+    title: "3. Track a person",
     body: "Tap “Track a person” and add their name. Rizz remembers your chats with them, and after a few chats you get an Interest Score that tells you whether to keep going, ask them out or move on. Saved to your account, so it's on any device.",
   },
   {
     target: "vibe",
-    title: "3. Pick a vibe",
+    title: "4. Pick a vibe",
     body: "Flirty, funny, smooth, sweet, bold or chill. The replies (and the background music) follow the vibe.",
   },
   {
     target: "language",
-    title: "4. Pick a language",
+    title: "5. Pick a language",
     body: "“Match the chat” replies in whatever language you're already texting in. Or pick one: Hinglish, Hindi, Tamil and other Indian languages, plus Spanish, French, Japanese and more. You can also translate replies after you get them.",
   },
   {
     target: "goal",
-    title: "5. Add a goal (optional)",
+    title: "6. Add a goal (optional)",
     body: "Tell Rizz what you want, like “ask for a chai date” or “revive a dead chat”, and the replies steer that way.",
   },
   {
     target: "cta",
-    title: "6. Get replies",
+    title: "7. Get replies",
     body: "Tap here for 4 ready-to-send replies plus a quick read of the chat. Tap Copy, or Send on WhatsApp to share it straight away. You get a set number of free replies each day.",
   },
   {

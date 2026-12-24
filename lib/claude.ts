@@ -3,6 +3,19 @@ import Anthropic from "@anthropic-ai/sdk";
 const client = new Anthropic();
 
 export const TONES = ["flirty", "funny", "smooth", "sweet", "bold", "chill"] as const;
+/** Who the user is texting. Romantic ones get dating-style replies; the rest never flirt. */
+export const RELATIONS = ["crush", "match", "partner", "friend", "colleague", "family", "other"] as const;
+export type Relation = (typeof RELATIONS)[number];
+export const ROMANTIC: readonly Relation[] = ["crush", "match", "partner"];
+const RELATION_TEXT: Record<Relation, string> = {
+  crush: "my crush (someone I like but am not dating yet)",
+  match: "a new match from a dating app (we haven't met yet)",
+  partner: "my partner (boyfriend, girlfriend or spouse)",
+  friend: "a friend",
+  colleague: "a colleague from work",
+  family: "family (a parent, sibling or relative)",
+  other: "someone else (not romantic)",
+};
 export const LANGUAGES = [
   "Auto", // match whatever language the chat is in
   "English",
@@ -70,10 +83,12 @@ export function userPrompt(input: {
   goal: string;
   match?: MatchContext | null;
   style?: string;
+  relation?: Relation;
 }): string {
   const lang = input.language;
   const parts = [
     input.chatText ? `Chat:\n"""\n${input.chatText}\n"""` : "The chat is in the screenshot(s) above.",
+    `I'm talking to: ${RELATION_TEXT[input.relation ?? "crush"]}`,
     `Tone: ${input.tone}`,
     lang === "Auto"
       ? "Language: match the chat. Write the replies in the same language, mix and script the user and the match are using (for example Hinglish in Roman script if they mix Hindi and English). If it's unclear, use English."
@@ -103,6 +118,16 @@ Reading the chat:
 Writing replies:
 - Write exactly 4 different replies the user can copy and send as-is.
 - The replies must read like the USER typed them on their phone, never like AI. The match should not be able to tell.
+
+Who the user is talking to ("I'm talking to") changes everything. Fit the replies to that relationship:
+- Crush: flirty but not too forward. Build attraction and curiosity.
+- New match from a dating app: light and curious, and move toward a date or call when it fits.
+- Partner: affectionate and comfortable, like people who already know each other well. No "getting to know you" questions.
+- Friend: banter, teasing and support. No flirting.
+- Colleague: friendly and work-appropriate. No flirting, nothing that could be awkward at work.
+- Family: warm and respectful. With parents and elders use respectful forms (e.g. "aap", "ji" in Hindi) and skip slang they wouldn't use. No flirting.
+- Someone else: neutral and friendly. No flirting.
+For friend, colleague, family and someone else: never flirt even if the tone is "flirty" (treat it as playful). The analysis then measures how engaged and warm they are, not romantic interest: "ask_out" means suggest meeting up, a call or a plan; "move_on" means let the conversation rest for now. Never describe these chats romantically.
 
 Copy the user's own texting style. Study the user's messages in the chat (and "How I usually text" if given) and mirror:
 - Length: if they send 3-8 word texts, so do you. Also match the match's energy: a short message gets a short reply.
@@ -198,6 +223,7 @@ export async function generateWithClaude(input: {
   goal: string;
   match?: MatchContext | null;
   style?: string;
+  relation?: Relation;
 }): Promise<ReplyResult> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   for (const img of input.images) {

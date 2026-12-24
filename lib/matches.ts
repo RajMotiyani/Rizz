@@ -10,6 +10,7 @@ export type Match = {
   name: string;
   memory: string;
   checkins: Checkin[];
+  relation?: string; // who they are to the user: crush, friend, colleague…
   last?: { verdict: Verdict; nextMove: string; green: string[]; red: string[] };
 };
 

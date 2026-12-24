@@ -6,6 +6,18 @@ import { LegalLinks } from "@/lib/legal";
 import { VibeMusic } from "@/lib/music";
 import { clearLocalMatches, loadMatches, overallScore, pushMatches, saveMatches, syncMatches, SOLID_AFTER, trend, VERDICTS, type Match, type Verdict } from "@/lib/matches";
 
+const RELATIONS = [
+  { id: "crush", label: "💘 Crush" },
+  { id: "match", label: "📱 New match" },
+  { id: "partner", label: "❤️ Partner" },
+  { id: "friend", label: "🤝 Friend" },
+  { id: "colleague", label: "💼 Colleague" },
+  { id: "family", label: "🏡 Parents / Family" },
+  { id: "other", label: "🙂 Someone else" },
+] as const;
+const ROMANTIC = ["crush", "match", "partner"];
+const NO_FLIRT = ["colleague", "family"]; // hide the Flirty vibe for these
+
 const TONES = [
   { id: "flirty", label: "😏 Flirty" },
   { id: "funny", label: "😂 Funny" },
@@ -95,7 +107,7 @@ export default function Home() {
   function addMatch() {
     const name = newName.trim().slice(0, 40);
     if (!name) return;
-    const m: Match = { id: crypto.randomUUID(), name, memory: "", checkins: [] };
+    const m: Match = { id: crypto.randomUUID(), name, memory: "", checkins: [], relation };
     updateMatches([...matches, m]);
     selectMatch(m.id);
     setNewName("");
@@ -107,6 +119,17 @@ export default function Home() {
     if (resultMatchId === id) setResultMatchId(null);
   }
   const selected = matches.find((m) => m.id === matchId) ?? null;
+  // Who the user is talking to. A tracked person remembers their own relationship.
+  const [relation, setRelation] = useState<string>("crush");
+  const [resultRelation, setResultRelation] = useState<string>("crush");
+  const who = selected?.relation ?? relation;
+  function pickRelation(id: string) {
+    setRelation(id);
+    if (selected) updateMatches(matches.map((m) => (m.id === selected.id ? { ...m, relation: id } : m)));
+  }
+  useEffect(() => {
+    if (NO_FLIRT.includes(who) && tone === "flirty") setTone("funny");
+  }, [who, tone]);
   const [copied, setCopied] = useState<number | null>(null);
   const [trLang, setTrLang] = useState("French");
   const [translations, setTranslations] = useState<{ lang: string; texts: string[] } | null>(null);
@@ -311,12 +334,13 @@ export default function Home() {
         const p = JSON.parse(saved);
         if (p.tone) setTone(p.tone);
         if (p.language) setLanguage(p.language);
+        if (p.relation) setRelation(p.relation);
       } catch {}
     }
   }, [refresh]);
 
   useEffect(() => {
-    localStorage.setItem("rizz_prefs", JSON.stringify({ tone, language }));
+    localStorage.setItem("rizz_prefs", JSON.stringify({ tone, language, relation }));
   }, [tone, language]);
 
   const addFiles = useCallback(async (files: FileList | File[]) => {
@@ -362,6 +386,7 @@ export default function Home() {
           tone,
           language,
           goal,
+          relation: who,
           style: (() => { try { return localStorage.getItem("rizz_style") ?? ""; } catch { return ""; } })(),
           match: selected
             ? { name: selected.name, memory: selected.memory, scores: selected.checkins.slice(-10).map((c) => c.interest) }
@@ -390,6 +415,7 @@ export default function Home() {
         if (data.result.style) localStorage.setItem("rizz_style", data.result.style);
       } catch {}
       setResultMatchId(selected?.id ?? null);
+      setResultRelation(who);
       if (selected) {
         const a: Analysis = data.result.analysis;
         updateMatches(
@@ -512,7 +538,17 @@ export default function Home() {
       </section>
 
       <section className="card" data-tour="match">
-        <p className="label">Who&apos;s this chat with?</p>
+        <div data-tour="relation">
+          <p className="label">Who are you talking to?</p>
+          <div className="chips">
+            {RELATIONS.map((r) => (
+              <button key={r.id} className={`chip ${who === r.id ? "on" : ""}`} onClick={() => pickRelation(r.id)}>
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="label" style={{ marginTop: 14 }}>Track this person?</p>
         <div className="chips">
           <button className={`chip ${!matchId ? "on" : ""}`} onClick={() => selectMatch(null)}>Just this chat</button>
           {matches.map((m) => (
@@ -556,7 +592,7 @@ export default function Home() {
         <div data-tour="vibe">
           <p className="label">Vibe</p>
           <div className="chips">
-            {TONES.map((t) => (
+            {TONES.filter((t) => !(t.id === "flirty" && NO_FLIRT.includes(who))).map((t) => (
               <button key={t.id} className={`chip ${tone === t.id ? "on" : ""}`} onClick={() => setTone(t.id)}>
                 {t.label}
               </button>
@@ -597,7 +633,7 @@ export default function Home() {
 
       {result && (
         <section className="card" ref={resultsRef} style={{ marginTop: 16 }}>
-          <InterestMeter result={result} match={matches.find((m) => m.id === resultMatchId) ?? null} />
+          <InterestMeter result={result} match={matches.find((m) => m.id === resultMatchId) ?? null} romantic={ROMANTIC.includes(resultRelation)} />
           <p className="read">👀 {result.read}</p>
           <div className="translate" data-tour="translate">
             <span>🌐 Translate to</span>
@@ -727,21 +763,30 @@ export default function Home() {
   );
 }
 
-function InterestMeter({ result, match }: { result: Result; match: Match | null }) {
+const FRIENDLY_VERDICTS: Record<Verdict, string> = {
+  ask_out: "📅 Make a plan",
+  keep_going: "🙂 Keep it going",
+  slow_down: "🐢 Give them space",
+  move_on: "💤 Let it rest",
+};
+
+function InterestMeter({ result, match, romantic }: { result: Result; match: Match | null; romantic: boolean }) {
   const a = result.analysis;
   if (!a) return null;
   const n = match?.checkins.length ?? 0;
   const score = match && n ? overallScore(match)! : a.interest;
   const solid = !!match && n >= SOLID_AFTER;
   const t = match ? trend(match) : null;
-  const v = VERDICTS[a.verdict] ?? VERDICTS.keep_going;
+  const base = VERDICTS[a.verdict] ?? VERDICTS.keep_going;
+  const v = romantic ? base : { ...base, label: FRIENDLY_VERDICTS[a.verdict] ?? base.label };
+  const word = romantic ? "interest" : "engagement";
   const color = score >= 70 ? "var(--ok)" : score >= 45 ? "var(--warn)" : "var(--bad)";
   return (
     <div className="meter">
       <div className="meter-top">
         <div>
           <div className="meter-label">
-            {match ? `${match.name}'s interest` : "Interest in this chat"}
+            {match ? `${match.name}'s ${word}` : romantic ? "Interest in this chat" : "Engagement in this chat"}
             {match && !solid && <span className="tag">Early read · {n}/{SOLID_AFTER} chats</span>}
             {solid && <span className="tag solid">Based on {n} chats</span>}
           </div>
@@ -761,7 +806,7 @@ function InterestMeter({ result, match }: { result: Result; match: Match | null 
           {a.red.map((r, i) => <span key={`r${i}`} className="sig bad">✗ {r}</span>)}
         </div>
       )}
-      {!match && <p className="hint">Tip: add this person above to track their interest over 3+ chats.</p>}
+      {!match && <p className="hint">Tip: tap “Track a person” above to follow their {word} over 3+ chats.</p>}
     </div>
   );
 }
