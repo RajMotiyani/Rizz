@@ -4,6 +4,7 @@ const client = new Anthropic();
 
 export const TONES = ["flirty", "funny", "smooth", "sweet", "bold", "chill"] as const;
 export const LANGUAGES = [
+  "Auto", // match whatever language the chat is in
   "English",
   "Hinglish",
   "Hindi",
@@ -74,7 +75,9 @@ export function userPrompt(input: {
   const parts = [
     input.chatText ? `Chat:\n"""\n${input.chatText}\n"""` : "The chat is in the screenshot(s) above.",
     `Tone: ${input.tone}`,
-    `Language: ${lang}. Write all 4 replies in ${lang}${lang === "Hinglish" ? ' (Hindi + English mixed, Roman script, e.g. "acha toh kab mil rahe ho?")' : lang === "Tanglish" ? " (Tamil + English mixed, Roman script)" : ""}, even if the chat is in another language.`,
+    lang === "Auto"
+      ? "Language: match the chat. Write the replies in the same language, mix and script the user and the match are using (for example Hinglish in Roman script if they mix Hindi and English). If it's unclear, use English."
+      : `Language: ${lang}. Write all 4 replies in ${lang}${lang === "Hinglish" ? ' (Hindi + English mixed, Roman script, e.g. "acha toh kab mil rahe ho?")' : lang === "Tanglish" ? " (Tamil + English mixed, Roman script)" : ""}, even if the chat is in another language.`,
   ];
   if (input.style) parts.push(`How I usually text (learned from my earlier chats; my own messages in THIS chat win if they differ): ${input.style}`);
   if (input.goal) parts.push(`What I want from this reply: ${input.goal}`);
@@ -140,6 +143,7 @@ Interest analysis (judge the MATCH's behaviour, not the user's):
   - "slow_down" when the user is over-texting, double-texting or coming on too strong.
   - "move_on" when interest stays low (about 30 or less) across chats or the match has said no. Then make one of the 4 replies a kind, graceful last message. Never suggest guilt-tripping or pressure.
 - "nextMove": one or two plain sentences telling the user exactly what to do next.
+- In "read", "tip", "nextMove", "green" and "red", never guess the match's gender: refer to them by name if known, otherwise as "they" or "them".
 - "memory": short running notes about the match for future chats (max 80 words): their interests, plans discussed, inside jokes, how the vibe is trending. Merge the earlier notes with what's new; drop stale details. No phone numbers, addresses or other personal identifiers.
 
 Return:

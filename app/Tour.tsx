@@ -19,7 +19,7 @@ const STEPS: Step[] = [
   {
     target: "match",
     title: "2. Who's it with?",
-    body: "Add the person's name and Rizz remembers your chats with them. After a few chats you get an Interest Score that tells you whether to keep going, ask them out or move on. Saved only on this phone.",
+    body: "Tap “Track a person” and add their name. Rizz remembers your chats with them, and after a few chats you get an Interest Score that tells you whether to keep going, ask them out or move on. Saved to your account, so it's on any device.",
   },
   {
     target: "vibe",
@@ -29,7 +29,7 @@ const STEPS: Step[] = [
   {
     target: "language",
     title: "4. Pick a language",
-    body: "Get replies in English, Hinglish, Hindi, Tamil and other Indian languages. Tap 🌍 More languages for Spanish, French, Japanese and more. After you get replies, you can also translate them into any of these.",
+    body: "“Match the chat” replies in whatever language you're already texting in. Or pick one: Hinglish, Hindi, Tamil and other Indian languages, plus Spanish, French, Japanese and more. You can also translate replies after you get them.",
   },
   {
     target: "goal",
@@ -39,12 +39,12 @@ const STEPS: Step[] = [
   {
     target: "cta",
     title: "6. Get replies",
-    body: "Tap here for 4 ready-to-send replies plus a quick read of the chat. Tap Copy on the one you like and paste it into your chat.",
+    body: "Tap here for 4 ready-to-send replies plus a quick read of the chat. Tap Copy, or Send on WhatsApp to share it straight away. You get a set number of free replies each day.",
   },
   {
     target: "toolbar",
     title: "Make it yours",
-    body: "🎨 changes the theme, 🔊 turns the music on or off, and the counter shows how many free replies you have left today. Tap ❔ to see this tour again.",
+    body: "🎨 Theme changes the colours and 🔇 Music plays background music that follows your vibe. Tap ❔ Help to see this tour again.",
   },
 ];
 

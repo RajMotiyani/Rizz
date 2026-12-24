@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Tour, { TOUR_KEY } from "./Tour";
+import { LegalLinks } from "@/lib/legal";
 import { VibeMusic } from "@/lib/music";
-import { loadMatches, overallScore, saveMatches, SOLID_AFTER, trend, VERDICTS, type Match, type Verdict } from "@/lib/matches";
+import { clearLocalMatches, loadMatches, overallScore, pushMatches, saveMatches, syncMatches, SOLID_AFTER, trend, VERDICTS, type Match, type Verdict } from "@/lib/matches";
 
 const TONES = [
   { id: "flirty", label: "😏 Flirty" },
@@ -63,13 +64,13 @@ export default function Home() {
   const [images, setImages] = useState<Img[]>([]);
   const [chatText, setChatText] = useState("");
   const [tone, setTone] = useState<string>("flirty");
-  const [language, setLanguage] = useState<string>("Hinglish");
+  const [language, setLanguage] = useState<string>("Auto");
   const [goal, setGoal] = useState("");
   const [loading, setLoading] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
-  // Matches (people the user is chatting with), saved on this phone only.
+  // Matches (people the user is chatting with): kept on the phone and synced to the account.
   const [matches, setMatches] = useState<Match[]>([]);
   const [matchId, setMatchId] = useState<string | null>(null);
   const [resultMatchId, setResultMatchId] = useState<string | null>(null);
@@ -84,6 +85,7 @@ export default function Home() {
   function updateMatches(list: Match[]) {
     setMatches(list);
     saveMatches(list);
+    pushMatches(list);
   }
   function selectMatch(id: string | null) {
     setMatchId(id);
@@ -106,7 +108,6 @@ export default function Home() {
   }
   const selected = matches.find((m) => m.id === matchId) ?? null;
   const [copied, setCopied] = useState<number | null>(null);
-  const [moreLangs, setMoreLangs] = useState(false);
   const [trLang, setTrLang] = useState("French");
   const [translations, setTranslations] = useState<{ lang: string; texts: string[] } | null>(null);
   const [trBusy, setTrBusy] = useState(false);
@@ -159,12 +160,25 @@ export default function Home() {
   }, []);
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    clearLocalMatches();
+    setMatches([]);
+    setMatchId(null);
     setStatus(null);
     setResult(null);
     setAuthed(false);
   }
 
   // Colour theme, saved on this phone. The <head> script in layout.tsx applies it before first paint.
+  useEffect(() => {
+    if (!authed) return;
+    syncMatches(loadMatches()).then((list) => {
+      if (!list) return;
+      setMatches(list);
+      const lastId = localStorage.getItem("rizz_last_match");
+      if (lastId && list.some((m) => m.id === lastId)) setMatchId(lastId);
+    });
+  }, [authed]);
+
   const [tourOpen, setTourOpen] = useState(false);
   useEffect(() => {
     if (!authed) return;
@@ -186,14 +200,14 @@ export default function Home() {
     if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
   }
 
-  // Background music that follows the selected vibe. On by default; browsers only allow
-  // sound after the first tap, so it starts on the first interaction.
+  // Background music that follows the selected vibe. Off by default (sound out of nowhere
+  // startles people); once turned on it's remembered. Browsers only allow sound after a tap.
   const musicRef = useRef<VibeMusic | null>(null);
-  const [musicOn, setMusicOn] = useState(true);
+  const [musicOn, setMusicOn] = useState(false);
   const toneRef = useRef(tone);
   toneRef.current = tone;
   useEffect(() => {
-    if (localStorage.getItem("rizz_music") === "off") setMusicOn(false);
+    if (localStorage.getItem("rizz_music") === "on") setMusicOn(true);
   }, []);
   useEffect(() => {
     if (!musicOn) {
@@ -433,8 +447,8 @@ export default function Home() {
           <span>Rizz</span> ✨
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }} data-tour="toolbar">
-          <button className="badge" onClick={() => setTourOpen(true)} aria-label="How Rizz works" title="How Rizz works">❔</button>
-          <button className="badge" onClick={() => setThemeOpen(true)} aria-label="Change theme">🎨</button>
+          <button className="badge" onClick={() => setTourOpen(true)} aria-label="How Rizz works" title="How Rizz works">❔ Help</button>
+          <button className="badge" onClick={() => setThemeOpen(true)} aria-label="Change theme" title="Change theme">🎨 Theme</button>
           <button
             className="badge"
             onClick={toggleMusic}
@@ -443,7 +457,6 @@ export default function Home() {
           >
             {musicOn ? "🔊 Music" : "🔇 Music"}
           </button>
-          {status && <span className="badge">{status.left}/{status.limit} left</span>}
         </div>
       </div>
       {!installed && !bannerOff && platform !== "desktop" && (
@@ -501,7 +514,7 @@ export default function Home() {
       <section className="card" data-tour="match">
         <p className="label">Who&apos;s this chat with?</p>
         <div className="chips">
-          <button className={`chip ${!matchId ? "on" : ""}`} onClick={() => selectMatch(null)}>Just this once</button>
+          <button className={`chip ${!matchId ? "on" : ""}`} onClick={() => selectMatch(null)}>Just this chat</button>
           {matches.map((m) => (
             <button key={m.id} className={`chip ${matchId === m.id ? "on" : ""}`} onClick={() => selectMatch(m.id)}>
               {m.name}
@@ -509,7 +522,7 @@ export default function Home() {
             </button>
           ))}
           {!adding && (
-            <button className="chip add" onClick={() => setAdding(true)}>＋ Add person</button>
+            <button className="chip add" onClick={() => setAdding(true)}>➕ Track a person</button>
           )}
         </div>
         {adding && (
@@ -529,7 +542,7 @@ export default function Home() {
         <p className="hint">
           {selected
             ? `Rizz remembers your chats with ${selected.name} and scores their interest over time. ${selected.checkins.length < SOLID_AFTER ? `${SOLID_AFTER - selected.checkins.length} more chat${SOLID_AFTER - selected.checkins.length === 1 ? "" : "s"} for a solid score.` : ""}`
-            : "Add the person to track how interested they are across chats. Saved only on this phone."}
+            : "Tap “Track a person” to get an Interest Score for them that builds up over your chats. Saved to your account."}
           {selected && (
             <>
               {" "}
@@ -552,22 +565,15 @@ export default function Home() {
         </div>
         <div data-tour="language" style={{ marginTop: 14 }}>
           <p className="label">Language</p>
-          <div className="chips">
-            {INDIA_LANGS.map((l) => (
-              <button key={l} className={`chip ${language === l ? "on" : ""}`} onClick={() => setLanguage(l)}>
-                {l}
-              </button>
-            ))}
-            {(moreLangs || (WORLD_LANGS as readonly string[]).includes(language)) &&
-              WORLD_LANGS.map((l) => (
-                <button key={l} className={`chip ${language === l ? "on" : ""}`} onClick={() => setLanguage(l)}>
-                  {l}
-                </button>
-              ))}
-            {!moreLangs && !(WORLD_LANGS as readonly string[]).includes(language) && (
-              <button className="chip add" onClick={() => setMoreLangs(true)}>🌍 More languages</button>
-            )}
-          </div>
+          <select className="select" value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Reply language">
+            <option value="Auto">✨ Match the chat (auto)</option>
+            <optgroup label="India">
+              {INDIA_LANGS.map((l) => <option key={l} value={l}>{l}</option>)}
+            </optgroup>
+            <optgroup label="World">
+              {WORLD_LANGS.map((l) => <option key={l} value={l}>{l}</option>)}
+            </optgroup>
+          </select>
         </div>
         <div data-tour="goal" style={{ marginTop: 14 }}>
           <p className="label">Goal (optional)</p>
@@ -584,6 +590,9 @@ export default function Home() {
       <button className="cta" data-tour="cta" onClick={generate} disabled={loading}>
         {loading ? (<><span className="spinner" />{slow ? "AI is busy, still trying…" : "Cooking up replies…"}</>) : result ? "Get new replies ✨" : "Get replies ✨"}
       </button>
+      {status && (
+        <p className="left-today">💬 {status.left} of {status.limit} free replies left today</p>
+      )}
       {error && <p className="err">{error}</p>}
 
       {result && (
@@ -613,6 +622,9 @@ export default function Home() {
                 <button className={copied === i ? "done" : ""} onClick={() => copy(r.text, i)}>
                   {copied === i ? "✓ Copied" : "Copy"}
                 </button>
+                <a className="wa" href={`https://wa.me/?text=${encodeURIComponent(r.text)}`} target="_blank" rel="noopener noreferrer">
+                  Send on WhatsApp
+                </a>
               </div>
               {translations?.texts[i] && (
                 <div className="tr">
@@ -622,6 +634,9 @@ export default function Home() {
                     <button className={copied === 100 + i ? "done" : ""} onClick={() => copy(translations.texts[i], 100 + i)}>
                       {copied === 100 + i ? "✓ Copied" : "Copy"}
                     </button>
+                    <a className="wa" href={`https://wa.me/?text=${encodeURIComponent(translations.texts[i])}`} target="_blank" rel="noopener noreferrer">
+                      Send on WhatsApp
+                    </a>
                   </div>
                 </div>
               )}
@@ -635,7 +650,7 @@ export default function Home() {
       <Tour open={tourOpen} onClose={() => setTourOpen(false)} />
 
       <footer className="foot">
-        100% free. Rizz never stores your screenshots; they are sent to Google Gemini to write replies.
+        Free to use. Rizz never stores your chats or screenshots; they are sent to Google Gemini to write replies.
         <br />Be kind. Respect a no. 💜
         {status?.email && (
           <>
@@ -644,13 +659,14 @@ export default function Home() {
             <button className="link inline" onClick={logout}>Log out</button>
           </>
         )}
-        {!installed && (
+        {!installed && (bannerOff || platform === "desktop") && (
           <>
             <br />
             <button className="link" onClick={install}>📲 Install Rizz as an app</button>
           </>
         )}
       </footer>
+      <LegalLinks />
 
       {themeOpen && (
         <div className="sheet-bg" onClick={() => setThemeOpen(false)}>
@@ -817,16 +833,16 @@ function Login({ onDone }: { onDone: () => void }) {
             <p className="label">Email</p>
             <input type="text" inputMode="email" autoComplete="email" placeholder="you@example.com"
               value={email} onChange={(e) => setEmail(e.target.value)} />
-            <p className="label" style={{ marginTop: 14 }}>Mobile number</p>
+            <p className="label" style={{ marginTop: 14 }}>Mobile number (optional)</p>
             <div className="phone">
               <span>+91</span>
               <input type="text" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210"
                 value={phone} maxLength={16} onChange={(e) => setPhone(e.target.value)} />
             </div>
-            <button className="cta" style={{ marginTop: 18 }} disabled={busy || !email || !phone}>
+            <button className="cta" style={{ marginTop: 18 }} disabled={busy || !email}>
               {busy ? (<><span className="spinner" />Sending code…</>) : "Send login code"}
             </button>
-            <p className="hint">We&apos;ll email you a 6-digit code. Your mobile number is saved with your account.</p>
+            <p className="hint">We&apos;ll email you a 6-digit code. Adding your mobile is optional: it&apos;s only kept with your account so we can reach you about it, never shared or used for marketing.</p>
           </form>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); verify(); }}>
@@ -852,7 +868,10 @@ function Login({ onDone }: { onDone: () => void }) {
         )}
         {error && <p className="err">{error}</p>}
       </section>
-      <footer className="foot">By logging in you agree to be kind. Rizz never stores your chats or screenshots.</footer>
+      <footer className="foot">
+        By logging in you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>. Be kind. Rizz never stores your chats or screenshots.
+      </footer>
+      <LegalLinks />
     </main>
   );
 }

@@ -7,15 +7,17 @@ import { store } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-const Body = z.object({ email: z.string().max(254), phone: z.string().max(20) });
+const Body = z.object({ email: z.string().max(254), phone: z.string().max(20).default("") });
 
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter your email and mobile number." }, { status: 400 });
   const email = normalizeEmail(parsed.data.email);
   if (!email) return NextResponse.json({ error: "That email doesn't look right." }, { status: 400 });
-  const phone = normalizePhone(parsed.data.phone);
-  if (!phone) return NextResponse.json({ error: "Enter a valid 10-digit mobile number." }, { status: 400 });
+  // Mobile number is optional; if given, it must be valid.
+  const rawPhone = parsed.data.phone.trim();
+  const phone = rawPhone ? normalizePhone(rawPhone) : null;
+  if (rawPhone && !phone) return NextResponse.json({ error: "That mobile number doesn't look right. Leave it empty or enter 10 digits." }, { status: 400 });
 
   // Rate limits: 5 codes per email per hour, 20 per network per hour. Failed sends don't count.
   const s = store();

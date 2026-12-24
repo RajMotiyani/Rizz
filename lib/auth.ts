@@ -38,7 +38,7 @@ function same(a: string, b: string) {
 }
 
 /** Create a 6-digit code, store its hash, and return the code to email. */
-export async function createCode(email: string, phone: string): Promise<string> {
+export async function createCode(email: string, phone: string | null): Promise<string> {
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   await store().set(
     `code:${email}`,
@@ -54,7 +54,7 @@ export async function verifyCode(email: string, code: string): Promise<VerifyRes
   const s = store();
   const raw = await s.get(`code:${email}`);
   if (!raw) return { ok: false, reason: "expired" };
-  const rec = JSON.parse(raw) as { h: string; phone: string; attempts: number; exp: number };
+  const rec = JSON.parse(raw) as { h: string; phone: string | null; attempts: number; exp: number };
   if (rec.exp < Date.now()) return { ok: false, reason: "expired" };
   if (rec.attempts >= MAX_ATTEMPTS) return { ok: false, reason: "too_many" };
   if (!same(rec.h, hmac(`${email}:${code}`))) {
@@ -66,7 +66,7 @@ export async function verifyCode(email: string, code: string): Promise<VerifyRes
   return { ok: true, user: await recordLogin(email, rec.phone) };
 }
 
-async function recordLogin(email: string, phone: string): Promise<User> {
+async function recordLogin(email: string, phone: string | null): Promise<User> {
   if (dbConfigured()) {
     const row = await rpc<UserRow>("record_login", { e: email, p: phone });
     return { id: row.id, email: row.email, phone: row.phone };
@@ -74,7 +74,9 @@ async function recordLogin(email: string, phone: string): Promise<User> {
   // Local dev without a database: keep users in the key-value store.
   const key = `user:${email}`;
   const existing = await store().get(key);
-  const u: User = existing ? { ...JSON.parse(existing), phone } : { id: crypto.randomUUID(), email, phone };
+  const u: User = existing
+    ? { ...JSON.parse(existing), ...(phone ? { phone } : {}) }
+    : { id: crypto.randomUUID(), email, phone };
   await store().set(key, JSON.stringify(u));
   await store().set(`userid:${u.id}`, JSON.stringify(u));
   return u;

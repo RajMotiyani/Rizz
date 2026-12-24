@@ -12,7 +12,7 @@ export const maxDuration = 60;
 
 const Body = z.object({
   texts: z.array(z.string().trim().min(1).max(600)).min(1).max(4),
-  language: z.enum(LANGUAGES),
+  language: z.enum(LANGUAGES).refine((l) => l !== "Auto"),
 });
 
 /** Translating doesn't use up replies, but is capped per person per day to protect the free AI quota. */
